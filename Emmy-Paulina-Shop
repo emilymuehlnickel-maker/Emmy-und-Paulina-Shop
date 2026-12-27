@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Emmy & Paulina" />
+  <title>Emmy & Paulina · Seller Studio</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Fredoka"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            pinky: {
+              50: '#FFF5F9',
+              100: '#FFE4EE',
+              200: '#FFC2D9',
+              300: '#FF94BC',
+              400: '#FF5C98',
+              500: '#EC367B',
+              600: '#C91D60',
+            },
+            cream: '#FFF9FB',
+            lilac: '#F3E8FF',
+            mint: '#E6FFF5',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { background: #FFF5F9; color: #2D1B2E; font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
+    .font-cute { font-family: 'Fredoka', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .shop-card {
+      background: #fff;
+      border: 1.5px solid #FFE4EE;
+      border-radius: 22px;
+      box-shadow: 0 6px 20px -6px rgba(236, 54, 123, 0.12);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .shop-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -6px rgba(236, 54, 123, 0.2); }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes floatMoney {
+      0% { transform: translateY(8px) scale(0.9); opacity: 0; }
+      20% { transform: translateY(0px) scale(1.05); opacity: 1; }
+      80% { transform: translateY(-18px) scale(1); opacity: 1; }
+      100% { transform: translateY(-30px) scale(0.95); opacity: 0; }
+    }
+    @keyframes pulseCash {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .animate-pop { animation: popIn 0.22s ease-out forwards; }
+    .float-money { animation: floatMoney 2.2s ease-out forwards; }
+    .pulse-cash { animation: pulseCash 0.45s ease-in-out 2; }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Schwebende +XX,XX € Badges -->
+  <div id="floatingMoneyBox" class="fixed top-20 right-4 sm:right-8 z-50 flex flex-col items-end gap-2 pointer-events-none"></div>
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-gradient-to-r from-[#FF5C98] via-[#FF77AB] to-[#FF94BC] text-white shadow-md">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-3">
+      <div class="flex items-center justify-between gap-2.5">
+        <div onclick="setView('home')" class="flex items-center gap-2 cursor-pointer shrink-0">
+          <div class="w-10 h-10 rounded-2xl bg-white/25 backdrop-blur flex items-center justify-center text-2xl shadow-inner">
+            🎀
+          </div>
+          <div class="leading-tight">
+            <span class="font-cute font-bold text-lg sm:text-xl tracking-wide block">Emmy & Paulina</span>
+            <span class="text-[10px] sm:text-[11px] font-semibold text-pink-50 flex items-center gap-1">
+              ✨ seller studio · live ai-käufe
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Gemeinsame Kasse -->
+          <button onclick="openCashModal()" id="headerCashBtn" class="bg-emerald-400/95 hover:bg-emerald-300 text-emerald-950 border border-white/50 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-sm transition">
+            <span>💵</span>
+            <span id="headerCash">0,00 €</span>
+          </button>
+
+          <!-- Auto-KI-Käufer Toggle -->
+          <button onclick="toggleAutoBuyers()" id="autoBuyBtn" class="bg-white/20 hover:bg-white/30 backdrop-blur border border-white/35 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+            <span id="autoBuyDot">🟢</span>
+            <span id="autoBuyLabel" class="hidden sm:inline">Live-Käufer AN</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Suchleiste + Produkt erstellen + Ansturm -->
+      <div class="mt-2.5 flex items-center gap-2">
+        <div class="relative flex-1">
+          <input
+            type="text"
+            id="searchInput"
+            oninput="renderProducts()"
+            placeholder="Suche in euren erstellten Produkten..."
+            class="w-full pl-4 pr-10 py-2.5 rounded-2xl bg-white text-gray-800 placeholder-pink-300 text-xs sm:text-sm font-medium focus:outline-none shadow-inner"
+          />
+          <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-pinky-400">🔍</span>
+        </div>
+        <button onclick="triggerBuyerRush(3)" class="shrink-0 bg-emerald-300 hover:bg-emerald-200 text-emerald-950 font-cute font-bold text-xs sm:text-sm px-3 py-2.5 rounded-2xl shadow-sm active:scale-95 transition flex items-center gap-1">
+          <span>⚡</span>
+          <span class="hidden md:inline">3 KI-Käufe jetzt</span>
+          <span class="md:hidden">+3</span>
+        </button>
+        <button onclick="openAddProductModal()" class="shrink-0 bg-amber-300 hover:bg-amber-200 text-pinky-600 font-cute font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-2xl shadow-sm active:scale-95 transition flex items-center gap-1">
+          <span>➕</span>
+          <span class="hidden sm:inline">Produkt erstellen</span>
+          <span class="sm:hidden">Neu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation & Kategorien -->
+    <div class="bg-pinky-600/20 border-t border-white/20">
+      <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs font-semibold">
+        <button onclick="setView('home')" data-nav="home" class="nav-pill px-3 py-1 rounded-full bg-white text-pinky-600 shrink-0 transition">🛍️ Shop & Live-Käufe</button>
+        <button onclick="setView('challenges')" data-nav="challenges" class="nav-pill px-3 py-1 rounded-full text-white hover:bg-white/20 shrink-0 transition">🏆 Challenges</button>
+        <button onclick="setView('sales')" data-nav="sales" class="nav-pill px-3 py-1 rounded-full text-white hover:bg-white/20 shrink-0 transition">🧾 Verkäufe-Log</button>
+        <span class="text-white/40">|</span>
+        <button onclick="filterCategory('Alle')" data-cat="Alle" class="cat-btn px-3 py-1 rounded-full bg-white/25 text-white shrink-0">Alle</button>
+        <button onclick="filterCategory('Beauty')" data-cat="Beauty" class="cat-btn px-3 py-1 rounded-full text-white/90 hover:bg-white/20 shrink-0">💄 Beauty</button>
+        <button onclick="filterCategory('Klamotten')" data-cat="Klamotten" class="cat-btn px-3 py-1 rounded-full text-white/90 hover:bg-white/20 shrink-0">👗 Klamotten</button>
+        <button onclick="filterCategory('Deko & Zimmer')" data-cat="Deko & Zimmer" class="cat-btn px-3 py-1 rounded-full text-white/90 hover:bg-white/20 shrink-0">🛏️ Deko</button>
+        <button onclick="filterCategory('Snacks')" data-cat="Snacks" class="cat-btn px-3 py-1 rounded-full text-white/90 hover:bg-white/20 shrink-0">🍓 Snacks</button>
+        <button onclick="filterCategory('Technik & Accessoires')" data-cat="Technik & Accessoires" class="cat-btn px-3 py-1 rounded-full text-white/90 hover:bg-white/20 shrink-0">🎧 Accessoires</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toastBox" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 py-5 space-y-6">
+
+    <!-- VIEW: HOME / SHOP & LIVE-KÄUFE -->
+    <section id="view-home" class="space-y-6">
+      <!-- Hero + Gemeinsame Kasse Karte -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 rounded-3xl bg-gradient-to-br from-pinky-100 via-lilac to-mint p-5 sm:p-6 border-2 border-white shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-center sm:text-left">
+            <span class="inline-block bg-white/85 text-pinky-600 text-[11px] font-bold px-3 py-1 rounded-full mb-2">
+              🎀 Emmy & Paulina erstellen · KI-Kunden kaufen
+            </span>
+            <h1 class="font-cute font-bold text-2xl sm:text-3xl text-pinky-600 leading-tight">
+              Euer eigener Kawaii-Verkaufsshop 💖
+            </h1>
+            <p class="text-xs sm:text-sm text-gray-600 mt-1.5 max-w-lg">
+              Stellt eigene Produkte ein – KI-Kundinnen kaufen sie automatisch ein und das Geld landet direkt in eurer gemeinsamen Kasse!
+            </p>
+            <div class="flex flex-wrap justify-center sm:justify-start gap-2 mt-3.5">
+              <button onclick="openAddProductModal()" class="bg-pinky-500 hover:bg-pinky-600 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-2xl shadow-sm transition">
+                ➕ Neues Produkt erstellen
+              </button>
+              <button onclick="simulateSingleBuyer()" class="bg-white hover:bg-pinky-50 text-pinky-600 border border-pinky-200 text-xs sm:text-sm font-bold px-4 py-2 rounded-2xl transition">
+                🛍️ 1 KI-Kundin kaufen lassen
+              </button>
+            </div>
+          </div>
+          <div class="text-5xl sm:text-6xl select-none flex gap-1.5">
+            <span>🛍️</span><span>💸</span><span>✨</span>
+          </div>
+        </div>
+
+        <!-- Live Kasse Box -->
+        <div id="cashCard" class="shop-card p-5 bg-gradient-to-br from-emerald-50 via-white to-pinky-50 border-emerald-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wide text-emerald-700">💰 Gemeinsame Kasse</span>
+              <span id="totalSalesCountBadge" class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">0 Verkäufe</span>
+            </div>
+            <p id="dashboardCash" class="font-cute font-bold text-3xl sm:text-4xl text-emerald-700 mt-2">0,00 €</p>
+            <p id="lastBuyerBanner" class="text-xs text-gray-600 mt-2 bg-white/80 rounded-xl p-2.5 border border-emerald-100">
+              Wartet auf die nächste KI-Kundin...
+            </p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-emerald-100 flex items-center justify-between text-xs">
+            <span class="text-gray-500">Emmy & Paulina Kasse</span>
+            <button onclick="openCashModal()" class="font-bold text-emerald-700 hover:underline">Kassen-Details →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wer kauft gerade? Live-Käufer-Feed -->
+      <div class="shop-card p-4 sm:p-5 bg-white">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+            <h2 class="font-cute font-bold text-base sm:text-lg text-pinky-600">Wer hat gerade gekauft? (Live-Feed)</h2>
+          </div>
+          <button onclick="setView('sales')" class="text-xs font-bold text-pinky-500 hover:underline">Alle Verkäufe ansehen →</button>
+        </div>
+        <div id="liveBuyerFeed" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Challenge Preview -->
+      <div class="shop-card p-4 bg-gradient-to-r from-amber-50 via-white to-pinky-50 border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl shrink-0">🎯</div>
+          <div>
+            <p class="text-[11px] font-bold text-amber-600 uppercase tracking-wide">Herausforderung für Emmy & Paulina</p>
+            <p id="dailyChallengeText" class="text-xs sm:text-sm font-bold text-gray-800">Lade Herausforderung...</p>
+          </div>
+        </div>
+        <button onclick="setView('challenges')" class="shrink-0 bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold text-xs px-4 py-2 rounded-xl transition">
+          Alle Challenges →
+        </button>
+      </div>
+
+      <!-- Produkt-Überschrift & Sortierung -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-cute font-bold text-lg sm:text-xl text-pinky-600 flex items-center gap-2">
+          <span id="productSectionTitle">Eure Produkte im Shop</span>
+          <span id="productCountBadge" class="text-xs font-sans bg-pinky-100 text-pinky-600 px-2.5 py-0.5 rounded-full">0</span>
+        </h2>
+        <select id="sortSelect" onchange="renderProducts()" class="bg-white border border-pinky-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-gray-700 focus:outline-none">
+          <option value="featured">Empfohlen</option>
+          <option value="price-asc">Preis: günstig zuerst</option>
+          <option value="price-desc">Preis: teuer zuerst</option>
+          <option value="newest">Neueste zuerst</option>
+        </select>
+      </div>
+
+      <!-- Produkt-Grid -->
+      <div id="productGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"></div>
+    </section>
+
+    <!-- VIEW: CHALLENGES -->
+    <section id="view-challenges" class="hidden space-y-5 animate-pop">
+      <div class="shop-card p-5 sm:p-6 bg-gradient-to-r from-lilac via-pinky-50 to-amber-50">
+        <h2 class="font-cute font-bold text-2xl text-pinky-600">🏆 Kleine Herausforderungen</h2>
+        <p class="text-xs sm:text-sm text-gray-600 mt-1">
+          Erfüllt diese kleinen Aufgaben und tippt auf <strong>„Erledigt“</strong>, um Bonus-Geld direkt in eure gemeinsame Kasse zu bekommen!
+        </p>
+      </div>
+      <div id="challengesList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- VIEW: VERKÄUFE-LOG -->
+    <section id="view-sales" class="hidden space-y-5 animate-pop">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-cute font-bold text-2xl text-pinky-600">🧾 Live-Verkäufe & Käufer-Übersicht</h2>
+          <p class="text-xs sm:text-sm text-gray-500">Jeder Kauf einer KI-Kundin fließt direkt in eure Kasse</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="simulateSingleBuyer()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs px-3.5 py-2 rounded-xl">
+            + KI-Kauf simulieren
+          </button>
+          <button onclick="setView('home')" class="bg-pinky-100 text-pinky-600 font-bold text-xs px-3.5 py-2 rounded-xl">
+            Zurück zum Shop
+          </button>
+        </div>
+      </div>
+      <div id="salesList" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: PRODUKT ERSTELLEN ==================== -->
+  <div id="addProductModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-md rounded-3xl border-2 border-pinky-200 shadow-xl overflow-hidden animate-pop">
+      <div class="px-5 py-4 bg-pinky-50 border-b border-pinky-100 flex items-center justify-between">
+        <h3 class="font-cute font-bold text-lg text-pinky-600">➕ Neues Produkt erstellen</h3>
+        <button onclick="closeAddProductModal()" class="text-gray-500 hover:text-pinky-600 text-xl font-bold">✕</button>
+      </div>
+      <form onsubmit="handleAddProduct(event)" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">Produktname *</label>
+          <input id="newProdName" required placeholder="z. B. Glitzer Lipgloss Erdbeere" class="w-full px-3.5 py-2.5 rounded-xl bg-pinky-50/50 border border-pinky-200 text-sm focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Verkaufspreis in € *</label>
+            <input id="newProdPrice" type="number" step="0.01" min="0.5" required placeholder="14.99" class="w-full px-3.5 py-2.5 rounded-xl bg-pinky-50/50 border border-pinky-200 text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Emoji-Symbol</label>
+            <input id="newProdEmoji" maxlength="4" value="🎀" class="w-full px-3.5 py-2.5 rounded-xl bg-pinky-50/50 border border-pinky-200 text-sm text-center focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Kategorie</label>
+            <select id="newProdCategory" class="w-full px-3 py-2.5 rounded-xl bg-pinky-50/50 border border-pinky-200 text-sm focus:outline-none">
+              <option value="Beauty">Beauty</option>
+              <option value="Klamotten">Klamotten</option>
+              <option value="Deko & Zimmer">Deko & Zimmer</option>
+              <option value="Snacks">Snacks</option>
+              <option value="Technik & Accessoires">Technik & Accessoires</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Erstellt von</label>
+            <select id="newProdSeller" class="w-full px-3 py-2.5 rounded-xl bg-pinky-50/50 border border-pinky-200 text-sm focus:outline-none">
+              <option value="Emmy">Emmy</option>
+              <option value="Paulina">Paulina</option>
+              <option value="Emmy & Paulina">Emmy & Paulina</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">Kurze Beschreibung</label>
+          <textarea id="newProdDesc" rows="2" placeholder="Warum KI-Kundinnen dieses Produkt lieben werden..." class="w-full px-3.5 py-2 rounded-xl bg-pinky-50/50 border border-pinky-200 text-sm focus:outline-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-pinky-500 hover:bg-pinky-600 text-white font-cute font-bold text-base shadow-sm transition">
+          Produkt einstellen & auf KI-Käufe warten ✨
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: KASSEN-DETAILS ==================== -->
+  <div id="cashModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-sm rounded-3xl border-2 border-emerald-200 shadow-xl overflow-hidden animate-pop text-center">
+      <div class="px-5 py-4 bg-gradient-to-r from-emerald-100 to-pinky-100 flex items-center justify-between">
+        <h3 class="font-cute font-bold text-lg text-emerald-800">💵 Gemeinsame Kasse</h3>
+        <button onclick="closeCashModal()" class="text-gray-600 font-bold text-xl">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-gray-500 font-semibold">Aktueller Kassenstand (Emmy & Paulina)</p>
+        <p id="modalCashAmount" class="font-cute font-bold text-4xl text-emerald-700">0,00 €</p>
+        <p class="text-xs text-gray-600">Jedes Mal, wenn eine KI-Kundin ein Produkt kauft, steigt dieser Betrag automatisch.</p>
+        <button onclick="simulateSingleBuyer(); renderCashModal();" class="w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm transition">
+          Sofort einen KI-Kauf auslösen ⚡
+        </button>
+        <button onclick="resetCashConfirm()" class="w-full py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-xs transition">
+          Kasse & Verkäufe zurücksetzen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = 'emmy_paulina_seller_studio_v1';
+
+    const DEFAULT_PRODUCTS = [
+      { id: 'p1', name: 'Erdbeer-Glitzer Lipgloss', price: 12.90, emoji: '💄', category: 'Beauty', seller: 'Emmy', desc: 'Glitzert süß und duftet nach frischen Erdbeeren.', soldCount: 2 },
+      { id: 'p2', name: 'Fluffy Pastell Plüsch-Häschen', price: 24.50, emoji: '🐰', category: 'Deko & Zimmer', seller: 'Paulina', desc: 'Super weiches Kuschelhäschen in Rosa.', soldCount: 1 },
+      { id: 'p3', name: 'Oversize Hoodie in Rosé', price: 34.99, emoji: '🧥', category: 'Klamotten', seller: 'Emmy & Paulina', desc: 'Kuscheliger Hoodie im Kawaii-Stil.', soldCount: 1 },
+      { id: 'p4', name: 'Bubble Tea Kit (Erdbeer)', price: 14.90, emoji: '🧋', category: 'Snacks', seller: 'Paulina', desc: 'Süßer Bubble Tea mit Boba-Perlen.', soldCount: 0 }
+    ];
+
+    const AI_BUYERS = [
+      { name: 'MiaGlow', avatar: '🌸', method: 'Apple Pay', comment: 'Omg wie süß ist das bitte?! Direkt gekauft!' },
+      { name: 'Lina_Kawaii', avatar: '🍓', method: 'Kartenkauf', comment: 'Musste ich einfach haben, mega Qualität!' },
+      { name: 'Sophie_Vibes', avatar: '✨', method: 'PayPal', comment: 'Perfektes Geschenk für meine Bestie!' },
+      { name: 'Clara_Coquette', avatar: '🎀', method: 'Apple Pay', comment: 'Pastell-Traum! Kommt sofort in meinen Warenkorb.' },
+      { name: 'Nora_Dreamy', avatar: '🦄', method: 'Kartenkauf', comment: 'Ich liebe den Shop von Emmy & Paulina!' }
+    ];
+
+    const DEFAULT_CHALLENGES = [
+      { id: 'c1', title: 'Erstes eigenes Produkt einstellen', desc: 'Erstellt zusammen ein neues Produkt in eurem Shop.', reward: 50, done: false },
+      { id: 'c2', title: '5 KI-Käufe sammeln', desc: 'Lasst KI-Kundinnen insgesamt mindestens 5 Käufe bei euch machen.', reward: 75, done: false },
+      { id: 'c3', title: '100 € Kassen-Meilenstein', desc: 'Erreicht mindestens 100,00 € in eurer gemeinsamen Kasse.', reward: 100, done: false },
+      { id: 'c4', title: 'Bestie-Teamwork', desc: 'Stellt mindestens 1 Produkt von Emmy und 1 Produkt von Paulina ein.', reward: 60, done: false }
+    ];
+
+    let state = {
+      cash: 62.39,
+      products: [...DEFAULT_PRODUCTS],
+      sales: [
+        { id: 's1', buyer: 'MiaGlow', avatar: '🌸', method: 'Apple Pay', productName: 'Erdbeer-Glitzer Lipgloss', emoji: '💄', qty: 2, amount: 25.80, time: 'vor 2 Min.', comment: 'Omg wie süß ist das bitte?! Direkt gekauft!' },
+        { id: 's2', buyer: 'Lina_Kawaii', avatar: '🍓', method: 'Kartenkauf', productName: 'Fluffy Pastell Plüsch-Häschen', emoji: '🐰', qty: 1, amount: 24.50, time: 'vor 5 Min.', comment: 'Musste ich einfach haben, mega Qualität!' }
+      ],
+      challenges: [...DEFAULT_CHALLENGES],
+      autoBuy: true
+    };
+
+    let activeCategory = 'Alle';
+    let activeView = 'home';
+    let autoTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function fmtEur(n) {
+      return Number(n || 0).toFixed(2).replace('.', ',') + ' €';
+    }
+
+    function toast(msg) {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      el.className = 'bg-pinky-600 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl shadow-lg text-center animate-pop';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function spawnFloatingMoney(amountText) {
+      const box = document.getElementById('floatingMoneyBox');
+      const badge = document.createElement('div');
+      badge.className = 'float-money bg-emerald-500 text-white font-cute font-bold text-sm sm:text-base px-3.5 py-1.5 rounded-2xl shadow-lg border-2 border-white';
+      badge.textContent = `+${amountText} in die Kasse! 💵`;
+      box.appendChild(badge);
+      setTimeout(() => badge.remove(), 2200);
+    }
+
+    function pulseCashDisplays() {
+      ['headerCashBtn', 'cashCard'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('pulse-cash');
+        void el.offsetWidth;
+        el.classList.add('pulse-cash');
+      });
+    }
+
+    function updateCashUI() {
+      document.getElementById('headerCash').textContent = fmtEur(state.cash);
+      document.getElementById('dashboardCash').textContent = fmtEur(state.cash);
+      document.getElementById('modalCashAmount').textContent = fmtEur(state.cash);
+      document.getElementById('totalSalesCountBadge').textContent = `${state.sales.length} Verkäufe`;
+
+      const latest = state.sales[0];
+      document.getElementById('lastBuyerBanner').innerHTML = latest
+        ? `<strong>${latest.avatar} ${latest.buyer}</strong> kaufte <strong>${latest.qty}× ${latest.productName}</strong> (+${fmtEur(latest.amount)}) via <em>${latest.method}</em>`
+        : 'Wartet auf die nächste KI-Kundin...';
+    }
+
+    function updateAutoBuyButton() {
+      document.getElementById('autoBuyDot').textContent = state.autoBuy ? '🟢' : '⏸️';
+      document.getElementById('autoBuyLabel').textContent = state.autoBuy ? 'Live-Käufer AN' : 'Live-Käufer AUS';
+    }
+
+    function toggleAutoBuyers() {
+      state.autoBuy = !state.autoBuy;
+      saveState();
+      updateAutoBuyButton();
+      toast(state.autoBuy ? 'KI-Kundinnen kaufen wieder automatisch ein 🛍️' : 'Automatische KI-Käufe pausiert ⏸️');
+    }
+
+    function simulateSingleBuyer(silent = false) {
+      if (!state.products.length) return;
+      const prod = state.products[Math.floor(Math.random() * state.products.length)];
+      const buyer = AI_BUYERS[Math.floor(Math.random() * AI_BUYERS.length)];
+      const qty = Math.random() < 0.25 ? 2 : 1;
+      const amount = Number((prod.price * qty).toFixed(2));
+
+      prod.soldCount = (prod.soldCount || 0) + qty;
+      state.cash = Number((state.cash + amount).toFixed(2));
+
+      const saleRecord = {
+        id: 's_' + Date.now() + '_' + Math.floor(Math.random() * 100),
+        buyer: buyer.name,
+        avatar: buyer.avatar,
+        method: buyer.method,
+        productName: prod.name,
+        emoji: prod.emoji,
+        qty,
+        amount,
+        time: 'gerade eben',
+        comment: buyer.comment
+      };
+
+      state.sales.unshift(saleRecord);
+      if (state.sales.length > 50) state.sales.pop();
+
+      saveState();
+      updateCashUI();
+      pulseCashDisplays();
+      spawnFloatingMoney(fmtEur(amount));
+      renderLiveBuyerFeed();
+      if (activeView === 'home') renderProducts();
+      if (activeView === 'sales') renderSalesList();
+
+      if (!silent) {
+        toast(`${buyer.avatar} ${buyer.name} hat ${qty}× „${prod.name}“ für ${fmtEur(amount)} gekauft!`);
+      }
+    }
+
+    function triggerBuyerRush(count = 3) {
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => simulateSingleBuyer(true), i * 550);
+      }
+      toast(`⚡ ${count} KI-Kundinnen schlagen gleichzeitig zu!`);
+    }
+
+    function renderLiveBuyerFeed() {
+      const box = document.getElementById('liveBuyerFeed');
+      const topThree = state.sales.slice(0, 3);
+      if (!topThree.length) {
+        box.innerHTML = '<div class="col-span-full text-xs text-gray-400 py-4 text-center">Noch keine Käufe – klickt auf „1 KI-Kundin kaufen lassen“!</div>';
+        return;
+      }
+      box.innerHTML = topThree.map(s => `
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-pinky-50/80 to-emerald-50/60 border border-pinky-100 flex flex-col justify-between gap-2 animate-pop">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-2xl shrink-0">${s.avatar}</span>
+              <div class="min-w-0">
+                <p class="font-bold text-xs text-gray-800 truncate">${s.buyer} <span class="text-[10px] font-semibold text-gray-400">· ${s.method}</span></p>
+                <p class="text-xs text-pinky-600 font-semibold truncate">${s.emoji} ${s.qty}× ${s.productName}</p>
+              </div>
+            </div>
+            <span class="shrink-0 bg-emerald-100 text-emerald-800 font-extrabold text-xs px-2.5 py-1 rounded-xl">+${fmtEur(s.amount)}</span>
+          </div>
+          <p class="text-[11px] text-gray-600 italic">„${s.comment}“</p>
+        </div>
+      `).join('');
+    }
+
+    function setView(view) {
+      activeView = view;
+      ['home', 'challenges', 'sales'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        const act = btn.dataset.nav === view;
+        btn.className = act
+          ? 'nav-pill px-3 py-1 rounded-full bg-white text-pinky-600 shrink-0 transition'
+          : 'nav-pill px-3 py-1 rounded-full text-white hover:bg-white/20 shrink-0 transition';
+      });
+      if (view === 'home') { renderProducts(); renderLiveBuyerFeed(); }
+      if (view === 'challenges') renderChallenges();
+      if (view === 'sales') renderSalesList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function filterCategory(cat) {
+      activeCategory = cat;
+      if (activeView !== 'home') setView('home');
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const act = btn.dataset.cat === cat;
+        btn.className = act
+          ? 'cat-btn px-3 py-1 rounded-full bg-white/30 text-white font-bold shrink-0'
+          : 'cat-btn px-3 py-1 rounded-full text-white/90 hover:bg-white/20 shrink-0';
+      });
+      document.getElementById('productSectionTitle').textContent = cat === 'Alle' ? 'Eure Produkte im Shop' : cat;
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const sort = document.getElementById('sortSelect').value;
+
+      let list = state.products.filter(p => {
+        if (activeCategory !== 'Alle' && p.category !== activeCategory) return false;
+        if (q && !(`${p.name} ${p.desc} ${p.category} ${p.seller}`.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      if (sort === 'price-asc') list.sort((a, b) => a.price - b.price);
+      if (sort === 'price-desc') list.sort((a, b) => b.price - a.price);
+      if (sort === 'newest') list.reverse();
+
+      document.getElementById('productCountBadge').textContent = list.length;
+
+      const grid = document.getElementById('productGrid');
+      grid.innerHTML = list.length ? list.map(p => `
+        <article class="shop-card p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="h-28 sm:h-32 rounded-2xl bg-gradient-to-br from-pinky-50 to-lilac flex items-center justify-center text-5xl sm:text-6xl mb-3 relative">
+              <span>${p.emoji || '🎁'}</span>
+              <span class="absolute top-2 left-2 text-[10px] font-bold bg-white/90 text-pinky-600 px-2 py-0.5 rounded-full">
+                von ${p.seller || 'Emmy'}
+              </span>
+              <span class="absolute bottom-2 right-2 text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                ${p.soldCount || 0}× verkauft
+              </span>
+            </div>
+            <h3 class="font-bold text-xs sm:text-sm text-gray-800 line-clamp-2 leading-snug">${p.name}</h3>
+            <p class="text-[11px] text-gray-500 mt-1 line-clamp-2">${p.desc || ''}</p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-pinky-100 space-y-2">
+            <div class="flex items-baseline justify-between">
+              <span class="font-cute font-bold text-base sm:text-lg text-pinky-600">${fmtEur(p.price)}</span>
+              <span class="text-[10px] font-bold text-pinky-400">${p.category}</span>
+            </div>
+            <button onclick="buySpecificProduct('${p.id}')" class="w-full py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-xs active:scale-95 transition">
+              KI-Kauf für dieses Produkt ⚡
+            </button>
+          </div>
+        </article>
+      `).join('') : `
+        <div class="col-span-full shop-card p-8 text-center">
+          <p class="font-cute font-bold text-pinky-600">Keine Produkte gefunden 🥺</p>
+          <p class="text-xs text-gray-500 mt-1">Erstellt ein neues Produkt über „+ Produkt erstellen“!</p>
+        </div>
+      `;
+
+      const openCh = state.challenges.find(c => !c.done);
+      document.getElementById('dailyChallengeText').textContent = openCh
+        ? `${openCh.title}: ${openCh.desc} (+${openCh.reward} €)`
+        : 'Alle Aufgaben gemeistert! Ihr seid echte Seller-Queens 👑';
+    }
+
+    function buySpecificProduct(prodId) {
+      const prod = state.products.find(x => x.id === prodId);
+      if (!prod) return;
+      const buyer = AI_BUYERS[Math.floor(Math.random() * AI_BUYERS.length)];
+      const amount = Number(prod.price.toFixed(2));
+      prod.soldCount = (prod.soldCount || 0) + 1;
+      state.cash = Number((state.cash + amount).toFixed(2));
+      state.sales.unshift({
+        id: 's_' + Date.now(),
+        buyer: buyer.name,
+        avatar: buyer.avatar,
+        method: buyer.method,
+        productName: prod.name,
+        emoji: prod.emoji,
+        qty: 1,
+        amount,
+        time: 'gerade eben',
+        comment: buyer.comment
+      });
+      saveState();
+      updateCashUI();
+      pulseCashDisplays();
+      spawnFloatingMoney(fmtEur(amount));
+      renderLiveBuyerFeed();
+      renderProducts();
+      toast(`${buyer.avatar} ${buyer.name} hat „${prod.name}“ für ${fmtEur(amount)} gekauft!`);
+    }
+
+    function renderChallenges() {
+      const box = document.getElementById('challengesList');
+      box.innerHTML = state.challenges.map(c => `
+        <div class="shop-card p-4 flex flex-col justify-between gap-3 ${c.done ? 'bg-mint/40 border-emerald-200' : ''}">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${c.done ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                ${c.done ? '✅ Erledigt' : `Bonus: +${c.reward} € in die Kasse`}
+              </span>
+            </div>
+            <h3 class="font-cute font-bold text-base text-gray-800">${c.title}</h3>
+            <p class="text-xs text-gray-600 mt-1">${c.desc}</p>
+          </div>
+          <button onclick="toggleChallenge('${c.id}')" class="w-full py-2.5 rounded-xl font-bold text-xs transition ${c.done ? 'bg-gray-100 text-gray-500 cursor-default' : 'bg-pinky-500 hover:bg-pinky-600 text-white shadow-sm'}">
+            ${c.done ? 'Schon in die Kasse gebucht 💖' : `Aufgabe erledigt (+${c.reward} €)`}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function toggleChallenge(id) {
+      const c = state.challenges.find(x => x.id === id);
+      if (!c || c.done) return;
+      c.done = true;
+      state.cash = Number((state.cash + c.reward).toFixed(2));
+      saveState();
+      updateCashUI();
+      pulseCashDisplays();
+      spawnFloatingMoney(fmtEur(c.reward));
+      renderChallenges();
+      toast(`Juhu! +${c.reward} € Bonus in eure Kasse geflossen! 🎉`);
+    }
+
+    function renderSalesList() {
+      const box = document.getElementById('salesList');
+      if (!state.sales.length) {
+        box.innerHTML = '<div class="shop-card p-8 text-center text-sm text-gray-400">Noch keine Verkäufe vorhanden.</div>';
+        return;
+      }
+      box.innerHTML = state.sales.map(s => `
+        <div class="shop-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="text-3xl">${s.avatar}</span>
+            <div>
+              <p class="text-xs sm:text-sm font-bold text-gray-800">
+                ${s.buyer} <span class="text-xs font-normal text-gray-500">kaufte</span> ${s.emoji} <strong>${s.qty}× ${s.productName}</strong>
+              </p>
+              <p class="text-xs text-gray-600 italic mt-0.5">„${s.comment}“</p>
+              <p class="text-[11px] text-gray-400 mt-1">Zahlung: ${s.method} · ${s.time}</p>
+            </div>
+          </div>
+          <span class="shrink-0 self-start sm:self-center bg-emerald-100 text-emerald-800 font-cute font-bold text-sm px-3.5 py-1.5 rounded-2xl">
+            +${fmtEur(s.amount)}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function openAddProductModal() {
+      const m = document.getElementById('addProductModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeAddProductModal() {
+      const m = document.getElementById('addProductModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function handleAddProduct(e) {
+      e.preventDefault();
+      const prod = {
+        id: 'p_' + Date.now(),
+        name: document.getElementById('newProdName').value.trim(),
+        price: parseFloat(document.getElementById('newProdPrice').value),
+        emoji: document.getElementById('newProdEmoji').value.trim() || '🎀',
+        category: document.getElementById('newProdCategory').value,
+        seller: document.getElementById('newProdSeller').value,
+        desc: document.getElementById('newProdDesc').value.trim(),
+        soldCount: 0
+      };
+      state.products.unshift(prod);
+      saveState();
+      e.target.reset();
+      document.getElementById('newProdEmoji').value = '🎀';
+      closeAddProductModal();
+      setView('home');
+      toast(`„${prod.name}“ ist jetzt im Shop – KI-Kundinnen können es kaufen! ✨`);
+    }
+
+    function openCashModal() {
+      updateCashUI();
+      const m = document.getElementById('cashModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeCashModal() {
+      const m = document.getElementById('cashModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function renderCashModal() {
+      updateCashUI();
+    }
+    function resetCashConfirm() {
+      state.cash = 0;
+      state.sales = [];
+      state.products.forEach(p => p.soldCount = 0);
+      saveState();
+      updateCashUI();
+      renderLiveBuyerFeed();
+      renderProducts();
+      renderSalesList();
+      toast('Kasse & Verkäufe zurückgesetzt.');
+    }
+
+    loadState();
+    updateCashUI();
+    updateAutoBuyButton();
+    renderLiveBuyerFeed();
+    renderProducts();
+
+    autoTimer = setInterval(() => {
+      if (state.autoBuy) {
+        simulateSingleBuyer(true);
+      }
+    }, 9000);
+  </script>
+</body>
+</html>
